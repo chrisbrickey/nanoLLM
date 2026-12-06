@@ -1,8 +1,6 @@
 # nanoLLM
 
-A transformer-based language model capable of text generation and completion. 
-Built with JAX and Flax NNX, this program covers the entire pipelime from embedding to inference.
-nanoLLM supports saving and loading training checkpoints, which enables model persistence, fine-tuning, and inference with pre-trained weights.
+A transformer-based language model capable of text generation and completion, covering the entire pipeline from embedding to inference. nanoLLM supports **training checkpoint** persistence and loading to enable fine-tuning and inference with pre-trained weights.
 
 ## Key Features & Capabilities
 I developed the code iteratively, trying out implementations in Jupyter notebooks and extracting to modules with test coverage as code stabilized.
@@ -43,6 +41,8 @@ All dependencies are managed via `pyproject.toml` and installed using UV.
 |----------------------|--------------------------------------------------------------------|
 | **python 3.11**      | runtime                                                            |
 | **jax**              | High-performance numerical computing and automatic differentiation |
+| **flax (NNX)**       | Neural network layers, model state, and optimizer/metrics wrappers |
+| **optax**            | Optimizers (AdamW), learning-rate schedules, and loss functions    |
 | **grain**            | Efficient data loading and preprocessing library for JAX           |
 | **tiktoken**         | Converts input text into tokens (array of ints)                    |
 | **orbax-checkpoint** | Model checkpoint saving, loading, and restoration                  |
