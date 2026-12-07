@@ -3,7 +3,6 @@
 A transformer-based language model capable of text generation and completion, covering the entire pipeline from embedding to inference. nanoLLM supports **training checkpoint** persistence and loading to enable fine-tuning and inference with pre-trained weights.
 
 ## Key Features & Capabilities
-I developed the code iteratively, trying out implementations in Jupyter notebooks and extracting to modules with test coverage as code stabilized.
 
 ### Transformer Architecture
 - **Dual embedding system** (token + position): Maps each of the vocabulary tokens and 128 sequence positions to vectors. Position is required to understand order. 
@@ -23,7 +22,7 @@ I developed the code iteratively, trying out implementations in Jupyter notebook
 ### Model Persistence & Deployment
 - **Save and load checkpoints**: Export trained model weights and training metadata to disk as a bundle directory and restore them later for continued training, comparison, or inference.
 - **Cross-device compatibility**: Load checkpoints trained on different devices (CPU/GPU/multi-device) for local inference or experimentation.
-- **Integrity verification**: Automatic state comparison ensures loaded checkpoints match saved weights. CLI script enables diff analysis of any two checkpoint bundles with L2-norm ratios and per-parameter change statistics.
+- **Integrity verification**: Automatic state comparison ensures loaded checkpoints match saved weights. CLI script enables diff analysis of any two checkpoint bundles with L2-norm ratios and per-parameter change statistics (see [Checkpoint Diffs](DEVELOPMENT.md#checkpoint-diffs)).
 
 ### Text Generation Inference Engine
 - **Token-by-token generation**: Iteratively generates one token at a time, feeding each prediction back as input for the next step.
@@ -49,7 +48,7 @@ All dependencies are managed via `pyproject.toml` and installed using UV.
 
 
 ### Project Structure
-I'm using notebooks for development. As code stabilizes, I extract code to `src/` with test coverage.
+Development began in Jupyter notebooks. As code stabilized, I extracted functionality to `src/` with test coverage.
 
 ```
 nanoLLM/
@@ -59,7 +58,7 @@ nanoLLM/
 ├── checkpoints/         # model weights and training metadata (gitignored)
 ├── data/                # raw data and processed datasets (gitignored)
 │ 
-├── notebooks/           # interactive notebooks for building out components*
+├── notebooks/           # interactive notebooks for building out components
 ├── scripts/             # CLI entrypoints for training, inference, etc.
 │ 
 ├── src/   
@@ -71,7 +70,6 @@ nanoLLM/
 │ 
 └── tests/               # unit and integration testing on python modules and scripts
 ```
-_*I added a git filter to clean the notebooks prior to committing (e.g., removes outputs and execution counts)._
 
 
 ## Setup
@@ -192,91 +190,4 @@ uv run nanollm-demo --checkpoint-source checkpoints/bundle_X/
 
 ## Development
 
-### Test Suite
-
-```
-uv run pytest
-
-# unit tests only for quick sanity check
-uv run pytest tests/unit/
-```
-
-### Jupyter Notebooks
-Existing notebooks document code development and previous experiments.
-
-Open Jupyter in your default browser at `http://localhost:8888`:
-```
-uv run jupyter lab
-
-# alternative interface
-uv run jupyter notebook
-```
-
-Activate the notebook git filters to strip unnecessary information from notebooks before committing:
-```
-# strip outputs and execution counts
-uv run nbstripout --install
-
-# verify the filters are configured
-git config --get filter.nbstripout.clean
-```
-
-### Checkpoint Diffs
-A custom CLI tool enables detailed comparison of any two training checkpoints to understand parameter changes. 
-The tool selects the two most recent checkpoints by default, but you can pass arguments `--before` and `--after` to compare any two checkpoints.
-
-```
-# compare the two most recent checkpoints automatically
-uv run nanollm-compare
-
-# compare specific bundles
-uv run nanollm-compare --before checkpoints/bundle_A/ --after checkpoints/bundle_B/
-```
-
-#### Optional Flags
-
-| Flag | Description | Default                |
-|------|-------------|------------------------|
-| `--before` | Path to the "before" checkpoint bundle | penultimate checkpoint |
-| `--after` | Path to the "after" checkpoint bundle | most recent checkpoint |
-| `--threshold` | Minimum absolute difference to count a parameter as changed | `1e-8`                 |
-
-### Benign JAX warnings
-
-#### intrinsics log warning
-
-Training runs log a warning for `cpp_gen_intrinsics.cc`. This issue is relatively harmless and I chose to neither address nor suppress the warning.
-
-The message comes from JAX's C++ layer, which writes straight to stderr and bypasses Python logging. 
-No logging or warnings filter in this codebase intercepts this warning. 
-Resolving the issue would require setting `JAX_PLATFORMS` or `TF_CPP_MIN_LOG_LEVEL` env variables before JAX is imported. 
-That would couple the import order to a single line of output. For now, I've determined that this would be more problematic than the log noise.
-
-If you dislike this noise in the logs, you can silence it in your own shell without changing the codebase:
-```
-export TF_CPP_MIN_LOG_LEVEL=2
-```
-
-#### os.fork warning from notebooks
-
-Some notebook cells execute a CLI script through shell magic (e.g., `!uv run nanollm-resume`)
-to demonstrate how the extracted functionality aligns with the original, experimental code in the notebooks.
-This triggers the following warning: 
-`os.fork() is incompatible with multithreaded code, and JAX is multithreaded, so this will likely lead to a deadlock. pid, fd = os.forkpty()`
-
-Regardless of the warning, the script should run to completion and save a valid checkpoint.
- 
-The deadlock that the warning describes happens when a forked child keeps running Python and touches JAX state.
-But when applying shell magic to run the scripts from the notebooks, the forked child immediately execs `uv`, which replaces the process image.
-So no JAX threads or locks survive into live Python code.
-
-### Environment / PATH tips
-
-Dependency issues can often be corrected by running the following:
-```
-# Delete the old venv
-rm -rf .venv
-
-# Recreate it with the correct paths
-uv sync
-```
+See [DEVELOPMENT.md](DEVELOPMENT.md) for running tests, working with notebooks, comparing checkpoints, known benign warnings, and environment troubleshooting.
